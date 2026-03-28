@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Gerencial: Plásticos Caribe SAS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap');
+        
+        :root {
+            --brand-primary: #0f172a;
+            --brand-accent: #38bdf8;
+        }
+
+        body { 
+            font-family: 'Plus+Jakarta+Sans', sans-serif; 
+            background-color: #020617;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .digital-font { font-family: 'Orbitron', sans-serif; }
+
+        .crisis-room-bg {
+            background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
+            position: relative;
+        }
+
+        .crisis-room-bg::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+            opacity: 0.1;
+            pointer-events: none;
+        }
+
+        .decision-card {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(56, 189, 248, 0.1);
+        }
+
+        .decision-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(56, 189, 248, 0.5);
+            background: rgba(15, 23, 42, 0.8);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+        }
+
+        .progress-glow {
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+
+        .scanline {
+            width: 100%;
+            height: 2px;
+            background: rgba(56, 189, 248, 0.1);
+            position: absolute;
+            animation: scanline 8s linear infinite;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .fade-enter { opacity: 0; transform: scale(0.95); }
+        .fade-exit { opacity: 1; transform: scale(1); transition: all 0.3s ease; }
+    </style>
+</head>
+<body class="crisis-room-bg min-h-screen">
+    <div class="scanline"></div>
+
+    <!-- Layout Principal -->
+    <div id="app" class="max-w-6xl mx-auto p-4 md:p-8">
+        
+        <!-- Pantalla de Inicio -->
+        <div id="screen-intro" class="min-h-[80vh] flex flex-col items-center justify-center text-center space-y-8 animate-fade-in">
+            <div class="relative">
+                <div class="absolute -inset-4 bg-sky-500/20 blur-xl rounded-full"></div>
+                <i data-lucide="shield-alert" class="w-20 h-20 text-sky-400 relative"></i>
+            </div>
+            <div class="space-y-4">
+                <h1 class="text-4xl md:text-6xl font-black tracking-tighter digital-font text-white">PLÁSTICOS CARIBE <span class="text-sky-500">SAS</span></h1>
+                <p class="text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
+                    Cartagena, 2024. La industria local agoniza ante la importación masiva. Eres el nuevo Gerente General. El tiempo corre. Los costos suben. El equipo duda.
+                </p>
+            </div>
+            <button onclick="startSimulation()" class="group relative px-10 py-4 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-full transition-all flex items-center gap-3 overflow-hidden">
+                <span class="relative z-10">INICIAR PROTOCOLO DE TRANSFORMACIÓN</span>
+                <i data-lucide="play" class="w-5 h-5 group-hover:translate-x-1 transition-transform relative z-10"></i>
+                <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+            </button>
+        </div>
+
+        <!-- Pantalla de Simulación -->
+        <div id="screen-sim" class="hidden space-y-8">
+            <!-- Header de Estatus -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800 flex items-center gap-4">
+                    <div class="p-3 bg-sky-500/10 rounded-xl text-sky-400">
+                        <i data-lucide="activity"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] uppercase font-bold text-slate-500 tracking-widest">Salud Corporativa</p>
+                        <div class="w-32 h-2 bg-slate-800 rounded-full mt-1 overflow-hidden">
+                            <div id="health-bar" class="h-full bg-sky-500 transition-all duration-1000 progress-glow" style="width: 50%;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800 flex items-center gap-4">
+                    <div class="p-3 bg-amber-500/10 rounded-xl text-amber-400">
+                        <i data-lucide="users"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] uppercase font-bold text-slate-500 tracking-widest">Moral del Equipo</p>
+                        <p id="moral-text" class="text-sm font-bold digital-font text-amber-400">CRÍTICA (30%)</p>
+                    </div>
+                </div>
+                <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800 flex items-center gap-4">
+                    <div class="p-3 bg-emerald-500/10 rounded-xl text-emerald-400">
+                        <i data-lucide="trending-up"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] uppercase font-bold text-slate-500 tracking-widest">Etapa de Crisis</p>
+                        <p id="stage-text" class="text-sm font-bold digital-font text-emerald-400">DECISIÓN 1/3</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel de Decisión -->
+            <div class="bg-slate-900/40 backdrop-blur-md rounded-[2.5rem] border border-slate-800 p-8 md:p-12 shadow-2xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-8 opacity-5">
+                    <i data-lucide="cpu" class="w-32 h-32"></i>
+                </div>
+                
+                <div id="decision-content" class="relative z-10 max-w-3xl mx-auto text-center space-y-10">
+                    <!-- Dinámico -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Pantalla de Conclusión -->
+        <div id="screen-result" class="hidden min-h-[80vh] flex flex-col items-center justify-center text-center space-y-10">
+            <div id="final-icon-container" class="w-24 h-24 rounded-full flex items-center justify-center shadow-2xl">
+                <!-- Icono dinámico -->
+            </div>
+            <div class="space-y-4">
+                <h2 id="result-title" class="text-4xl font-black digital-font"></h2>
+                <p id="result-desc" class="text-slate-400 max-w-2xl mx-auto text-lg"></p>
+            </div>
+            <div id="result-summary" class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-4xl">
+                <!-- Resumen de decisiones -->
+            </div>
+            <button onclick="location.reload()" class="px-8 py-3 border border-slate-700 hover:bg-slate-800 rounded-xl transition-all flex items-center gap-2 text-slate-400 hover:text-white">
+                <i data-lucide="refresh-ccw" class="w-4 h-4"></i>
+                Reiniciar Simulación
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Configuración de la Simulación
+        const simulation = {
+            currentStep: 0,
+            health: 50,
+            moral: 30,
+            decisions: [],
+            steps: [
+                {
+                    title: "Bifurcación 1: La Eficiencia Operativa",
+                    desc: "La planta tiene procesos de 1990. El desperdicio es del 15% y los costos energéticos nos asfixian. ¿Qué orden de operaciones ejecutas?",
+                    options: [
+                        {
+                            label: "Implementar Kaizen & JIT",
+                            trend: "Kaizen / Just in Time",
+                            impact: { health: 15, moral: 10 },
+                            consequence: "Mejoras graduales reducen el desperdicio. El equipo empieza a ver orden, pero el cambio es lento frente a los chinos.",
+                            style: "bg-blue-600/20 text-blue-400 border-blue-500/30"
+                        },
+                        {
+                            label: "Reingeniería de Procesos",
+                            trend: "Reingeniería",
+                            impact: { health: 30, moral: -15 },
+                            consequence: "Corte radical. Automatizamos todo. La productividad vuela, pero el personal está aterrorizado por los despidos.",
+                            style: "bg-red-600/20 text-red-400 border-red-500/30"
+                        }
+                    ]
+                },
+                {
+                    title: "Bifurcación 2: El Capital Humano",
+                    desc: "Los supervisores están desmotivados y hay rumores de huelga. Necesitas una estructura que soporte el cambio. ¿Cómo gestionas el mando?",
+                    options: [
+                        {
+                            label: "Programa de Empowerment",
+                            trend: "Empowerment",
+                            impact: { health: 5, moral: 35 },
+                            consequence: "Delegas autoridad. Los empleados proponen soluciones creativas. La moral se dispara, aunque hay caos inicial en las decisiones.",
+                            style: "bg-purple-600/20 text-purple-400 border-purple-500/30"
+                        },
+                        {
+                            label: "Outsourcing de Soporte",
+                            trend: "Outsourcing",
+                            impact: { health: 20, moral: -5 },
+                            consequence: "Externalizas TI, logística y contabilidad. Te enfocas solo en producir plástico. Ahorras dinero rápido, pero pierdes control directo.",
+                            style: "bg-amber-600/20 text-amber-400 border-amber-500/30"
+                        }
+                    ]
+                },
+                {
+                    title: "Bifurcación 3: La Visión de Mercado",
+                    desc: "Plásticos Caribe necesita una identidad nueva para competir. ¿En qué basamos nuestra ventaja competitiva?",
+                    options: [
+                        {
+                            label: "Benchmarking Competitivo",
+                            trend: "Benchmarking",
+                            impact: { health: 15, moral: 10 },
+                            consequence: "Copiamos las mejores prácticas de los líderes en Europa. Sabemos qué hacer, pero somos 'seguidores' del mercado.",
+                            style: "bg-indigo-600/20 text-indigo-400 border-indigo-500/30"
+                        },
+                        {
+                            label: "Estrategia de Sustentabilidad ESG",
+                            trend: "ESG / Sustentabilidad",
+                            impact: { health: 25, moral: 15 },
+                            consequence: "Plásticos biodegradables y economía circular. Nos alejamos de la pelea por precio con China y creamos un nicho premium.",
+                            style: "bg-emerald-600/20 text-emerald-400 border-emerald-500/30"
+                        }
+                    ]
+                }
+            ]
+        };
+
+        function startSimulation() {
+            document.getElementById('screen-intro').classList.add('hidden');
+            document.getElementById('screen-sim').classList.remove('hidden');
+            renderStep();
+        }
+
+        function renderStep() {
+            const step = simulation.steps[simulation.currentStep];
+            const container = document.getElementById('decision-content');
+            
+            document.getElementById('stage-text').innerText = `DECISIÓN ${simulation.currentStep + 1}/3`;
+            
+            container.innerHTML = `
+                <div class="animate-fade-in space-y-6">
+                    <h2 class="text-3xl font-bold text-white">${step.title}</h2>
+                    <p class="text-slate-400 text-lg leading-relaxed max-w-2xl mx-auto">${step.desc}</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-10">
+                        ${step.options.map((opt, i) => `
+                            <button onclick="makeDecision(${i})" class="decision-card ${opt.style} p-8 rounded-3xl text-left space-y-4 group">
+                                <div class="flex justify-between items-start">
+                                    <span class="text-[10px] font-bold tracking-widest uppercase opacity-70">TENDENCIA: ${opt.trend}</span>
+                                    <i data-lucide="chevron-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+                                </div>
+                                <h4 class="text-xl font-bold">${opt.label}</h4>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function makeDecision(index) {
+            const option = simulation.steps[simulation.currentStep].options[index];
+            
+            // Aplicar Impactos
+            simulation.health = Math.min(100, simulation.health + option.impact.health);
+            simulation.moral = Math.min(100, simulation.moral + option.impact.moral);
+            simulation.decisions.push(option);
+
+            // Actualizar UI bars
+            document.getElementById('health-bar').style.width = `${simulation.health}%`;
+            document.getElementById('moral-text').innerText = `${getMoralLabel(simulation.moral)} (${simulation.moral}%)`;
+            
+            // Avanzar o Terminar
+            simulation.currentStep++;
+            if (simulation.currentStep < simulation.steps.length) {
+                renderStep();
+            } else {
+                showResults();
+            }
+        }
+
+        function getMoralLabel(val) {
+            if (val < 40) return "CRÍTICA";
+            if (val < 70) return "ESTABLE";
+            return "ALTA";
+        }
+
+        function showResults() {
+            document.getElementById('screen-sim').classList.add('hidden');
+            const screen = document.getElementById('screen-result');
+            screen.classList.remove('hidden');
+
+            const iconCont = document.getElementById('final-icon-container');
+            const title = document.getElementById('result-title');
+            const desc = document.getElementById('result-desc');
+            const summary = document.getElementById('result-summary');
+
+            summary.innerHTML = simulation.decisions.map(d => `
+                <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-800 text-left">
+                    <p class="text-[10px] font-bold text-sky-400 uppercase tracking-widest mb-1">${d.trend}</p>
+                    <h5 class="font-bold text-white mb-2">${d.label}</h5>
+                    <p class="text-xs text-slate-500 leading-relaxed">${d.consequence}</p>
+                </div>
+            `).join('');
+
+            if (simulation.health > 70 && simulation.moral > 60) {
+                iconCont.className = "w-24 h-24 rounded-full flex items-center justify-center bg-emerald-500/20 text-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.3)]";
+                iconCont.innerHTML = '<i data-lucide="trophy" class="w-12 h-12"></i>';
+                title.innerText = "ÉXITO ESTRATÉGICO";
+                desc.innerText = "Has salvado a Plásticos Caribe SAS. La empresa no solo es rentable, sino que es un referente de innovación sostenible en el Caribe Colombiano.";
+            } else if (simulation.health > 50) {
+                iconCont.className = "w-24 h-24 rounded-full flex items-center justify-center bg-amber-500/20 text-amber-400 shadow-[0_0_30px_rgba(245,158,11,0.3)]";
+                iconCont.innerHTML = '<i data-lucide="shield-check" class="w-12 h-12"></i>';
+                title.innerText = "SUPERVIVENCIA ASEGURADA";
+                desc.innerText = "La empresa sigue en pie, pero el costo humano o la falta de diferenciación te obligan a seguir luchando día a día contra los precios bajos.";
+            } else {
+                iconCont.className = "w-24 h-24 rounded-full flex items-center justify-center bg-red-500/20 text-red-400 shadow-[0_0_30px_rgba(239,68,68,0.3)]";
+                iconCont.innerHTML = '<i data-lucide="x-circle" class="w-12 h-12"></i>';
+                title.innerText = "QUIEBRA TÉCNICA";
+                desc.innerText = "Las decisiones no fueron suficientes para detener la hemorragia financiera o el equipo se rindió. Plásticos Caribe SAS cierra sus puertas.";
+            }
+            lucide.createIcons();
+        }
+
+        // Inicializar
+        window.onload = () => {
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
